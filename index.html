@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Peta Lokasi Indonesia</title>
 
-  <!-- CSS Leaflet -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
   <style>
@@ -18,16 +17,14 @@
       width: 100%;
     }
 
-    /* ===== Kotak nama (tooltip) ===== */
     .leaflet-tooltip {
-      white-space: normal;               /* nama panjang boleh turun baris */
+      white-space: normal;               
       max-width: 220px;
       font-family: sans-serif;
-      font-size: var(--ukuran-nama, 13px); /* diatur dari panel */
+      font-size: var(--ukuran-nama, 13px); 
       font-weight: 600;
     }
 
-    /* ===== Ikon titik ===== */
     .ikon-kdkmp {
       background: none;
       border: none;
@@ -36,7 +33,37 @@
       filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.4));
     }
 
-    /* ===== Panel pengaturan ===== */
+    .isi-popup {
+      font-family: sans-serif;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+    .isi-popup strong {
+      display: block;
+      margin-bottom: 6px;
+    }
+    .isi-popup .catatan {
+      margin-top: 8px;
+      font-size: 11px;
+      color: #666;
+    }
+    .tombol-gmaps {
+      display: block;
+      margin-top: 6px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      text-align: center;
+      text-decoration: none;
+      font-weight: 600;
+      background: #1a73e8;
+      color: #ffffff !important;
+    }
+    .tombol-gmaps.kedua {
+      background: #ffffff;
+      color: #1a73e8 !important;
+      border: 1px solid #1a73e8;
+    }
+
     #panel-pengaturan {
       position: fixed;
       top: 10px;
@@ -97,7 +124,6 @@
 <body>
   <div id="peta"></div>
 
-  <!-- Panel pengaturan -->
   <div id="panel-pengaturan">
     <button id="tombol-pengaturan" type="button">⚙ Pengaturan</button>
 
@@ -148,26 +174,19 @@
     </div>
   </div>
 
-  <!-- JavaScript Leaflet -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
   <script>
-    // =====================================================
-    // 0. PENGATURAN AWAL (ubah di sini untuk tampilan awal)
-    // =====================================================
     const pengaturan = {
-      gayaPeta: "OpenStreetMap standar",   // nama harus sama dengan daftar gayaPeta di bawah
-      tampilanNama: "hover",               // "hover" | "selalu" | "tidak"
-      zoomNamaSelalu: 8,                   // nama "selalu tampil" baru muncul mulai zoom ini
-      gayaTitik: "pin",                    // "pin" | "lingkaran"
+      gayaPeta: "OpenStreetMap standar",   
+      tampilanNama: "hover",               
+      zoomNamaSelalu: 8,                   
+      gayaTitik: "pin",                    
       warnaTitik: "#2a81cb",
       ukuranTitik: 28,
       ukuranNama: 13
     };
 
-    // =====================================================
-    // 1. DAFTAR LOKASI
-    // =====================================================
     const daftarLokasi = [
       { nama: "KOPERASI DESA MERAH PUTIH KARANGGONDANG KECAMATAN MLONGGO KABUPATEN JEPARA", lat: -6.49453951389437, lng: 110.71782499690529 },
       { nama: "KOPERASI DESA MERAH PUTIH KEMRANGGON", lat: -7.486091188726436, lng: 109.38537402447542 },
@@ -220,20 +239,9 @@
       { nama: "KOPERASI DESA MERAH PUTIH LOMPO TENGAH", lat: -4.508432343640876, lng: 119.66020745328694 },
       { nama: "KOPERASI DESA MERAH PUTIH LIBURENG", lat: -4.5167618104961855, lng: 119.72483002445136 },
       { nama: "KOPERASI DESA MERAH PUTIH RINGIN JAYA KECAMATAN PULAU BURUNG", lat: 0.3243718817703888, lng: 103.31310249215781 }
-
-      // BELUM ADA KOORDINAT YANG BENAR (tambahkan sendiri jika sudah ketemu):
-      // KOPERASI DESA MERAH PUTIH HAURWANGI KECAMATAN HAURWANGI
-      // KOPERASI DESA MERAH PUTIH ANABANUA
     ];
 
-    // =====================================================
-    // 2. MEMBUAT PETA
-    // =====================================================
     const peta = L.map("peta").setView([-2.5, 118], 5);
-
-    // =====================================================
-    // 3. GAYA PETA
-    // =====================================================
     const kunciPeta = "cb1_5px1_1_f3b469834cd0e462920e7717";
     const atribusiCarto = "&copy; OpenStreetMap contributors &copy; CARTO";
 
@@ -259,9 +267,6 @@
     let lapisanAktif = gayaPeta[pengaturan.gayaPeta] || gayaPeta["OpenStreetMap standar"];
     lapisanAktif.addTo(peta);
 
-    // =====================================================
-    // 4. IKON TITIK (pin atau lingkaran)
-    // =====================================================
     function buatIkon() {
       const ukuran = pengaturan.ukuranTitik;
       const warna = pengaturan.warnaTitik;
@@ -281,11 +286,11 @@
           html: svg,
           iconSize: [lebar, tinggi],
           iconAnchor: [lebar / 2, tinggi],
-          tooltipAnchor: [0, -tinggi + 2]
+          tooltipAnchor: [0, -tinggi + 2],
+          popupAnchor: [0, -tinggi + 2]
         });
       }
 
-      // gaya lingkaran
       const diameter = Math.round(ukuran * 0.6);
       const lingkaran =
         '<div style="box-sizing:border-box;width:' + diameter + 'px;height:' + diameter + 'px;' +
@@ -297,55 +302,98 @@
         html: lingkaran,
         iconSize: [diameter, diameter],
         iconAnchor: [diameter / 2, diameter / 2],
-        tooltipAnchor: [0, -diameter / 2]
+        tooltipAnchor: [0, -diameter / 2],
+        popupAnchor: [0, -diameter / 2]
       });
     }
 
-    // =====================================================
-    // 5. MENITIKKAN SEMUA LOKASI
-    // =====================================================
+    function buatIsiPopup(lokasi) {
+      const kotak = document.createElement("div");
+      kotak.className = "isi-popup";
+
+      const judul = document.createElement("strong");
+      judul.textContent = lokasi.nama;
+      kotak.appendChild(judul);
+
+      const tombolRute = document.createElement("a");
+      tombolRute.className = "tombol-gmaps";
+      tombolRute.textContent = "Rute ke titik ini";
+      tombolRute.href =
+        "https://www.google.com/maps/dir/?api=1&destination=" + lokasi.lat + "," + lokasi.lng;
+      tombolRute.target = "_blank";
+      tombolRute.rel = "noopener";
+      kotak.appendChild(tombolRute);
+
+      const tombolCari = document.createElement("a");
+      tombolCari.className = "tombol-gmaps kedua";
+      tombolCari.textContent = "Cari nama di Google Maps";
+      tombolCari.href =
+        "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(lokasi.nama);
+      tombolCari.target = "_blank";
+      tombolCari.rel = "noopener";
+      kotak.appendChild(tombolCari);
+
+      const catatan = document.createElement("div");
+      catatan.className = "catatan";
+      catatan.textContent = "Titik di peta ini perkiraan lokasi, bukan alamat pasti kantor.";
+      kotak.appendChild(catatan);
+
+      return kotak;
+    }
+
     const semuaMarker = [];
     const semuaTitik = [];
 
+    function namaBolehSelalu() {
+      return pengaturan.tampilanNama === "selalu" &&
+             peta.getZoom() >= pengaturan.zoomNamaSelalu;
+    }
+
     daftarLokasi.forEach(function (lokasi) {
       const marker = L.marker([lokasi.lat, lokasi.lng], { icon: buatIkon() }).addTo(peta);
+
+      marker.bindPopup(buatIsiPopup(lokasi), { maxWidth: 260 });
+
+      marker.on("popupopen", function () {
+        marker.closeTooltip();
+      });
+      marker.on("popupclose", function () {
+        if (namaBolehSelalu()) {
+          marker.openTooltip();
+        }
+      });
+
       semuaMarker.push({ marker: marker, nama: lokasi.nama });
       semuaTitik.push([lokasi.lat, lokasi.lng]);
     });
 
-    // Memperbarui bentuk, warna, dan ukuran semua titik
     function perbaruiTitik() {
       semuaMarker.forEach(function (item) {
         item.marker.setIcon(buatIkon());
       });
-      perbaruiNama(); // posisi nama ikut menyesuaikan ukuran ikon
+      perbaruiNama(); 
     }
 
-    // Memperbarui cara nama ditampilkan
     function perbaruiNama() {
-      const modeSelalu =
-        pengaturan.tampilanNama === "selalu" &&
-        peta.getZoom() >= pengaturan.zoomNamaSelalu;
+      const modeSelalu = namaBolehSelalu();
 
       semuaMarker.forEach(function (item) {
         item.marker.unbindTooltip();
 
         if (pengaturan.tampilanNama === "tidak") {
-          return; // tidak ada nama sama sekali
+          return; 
         }
 
         item.marker.bindTooltip(item.nama, {
           direction: "top",
-          permanent: modeSelalu,   // true = selalu tampil
-          sticky: !modeSelalu      // mengikuti kursor hanya untuk mode hover
+          permanent: modeSelalu,   
+          sticky: !modeSelalu      
         });
       });
     }
 
-    // Saat zoom berubah, cek lagi apakah nama boleh selalu tampil
     peta.on("zoomend", perbaruiNama);
 
-    // Zoom otomatis supaya semua titik terlihat
     function zoomKeSemua() {
       if (semuaTitik.length > 0) {
         peta.fitBounds(semuaTitik, { padding: [40, 40] });
@@ -355,9 +403,6 @@
     zoomKeSemua();
     perbaruiNama();
 
-    // =====================================================
-    // 6. MENGHUBUNGKAN PANEL PENGATURAN
-    // =====================================================
     const elGaya = document.getElementById("pilih-gaya");
     const elNama = document.getElementById("pilih-nama");
     const elBarisZoomNama = document.getElementById("baris-zoom-nama");
@@ -370,7 +415,6 @@
     const elGeserUkuranNama = document.getElementById("geser-ukuran-nama");
     const elNilaiUkuranNama = document.getElementById("nilai-ukuran-nama");
 
-    // Isi pilihan gaya peta
     Object.keys(gayaPeta).forEach(function (namaGaya) {
       const opsi = document.createElement("option");
       opsi.value = namaGaya;
@@ -378,7 +422,6 @@
       elGaya.appendChild(opsi);
     });
 
-    // Samakan isi panel dengan pengaturan awal
     function tampilkanNilaiAwal() {
       elGaya.value = gayaPeta[pengaturan.gayaPeta] ? pengaturan.gayaPeta : "OpenStreetMap standar";
       elNama.value = pengaturan.tampilanNama;
@@ -395,33 +438,28 @@
     }
     tampilkanNilaiAwal();
 
-    // Buka / tutup panel
     document.getElementById("tombol-pengaturan").addEventListener("click", function () {
       document.getElementById("isi-pengaturan").classList.toggle("tertutup");
     });
 
-    // Ganti gaya peta
     elGaya.addEventListener("change", function () {
       peta.removeLayer(lapisanAktif);
       lapisanAktif = gayaPeta[elGaya.value];
       lapisanAktif.addTo(peta);
     });
 
-    // Ganti cara tampil nama
     elNama.addEventListener("change", function () {
       pengaturan.tampilanNama = elNama.value;
       elBarisZoomNama.style.display = pengaturan.tampilanNama === "selalu" ? "block" : "none";
       perbaruiNama();
     });
 
-    // Zoom minimum untuk nama "selalu tampil"
     elGeserZoomNama.addEventListener("input", function () {
       pengaturan.zoomNamaSelalu = Number(elGeserZoomNama.value);
       elNilaiZoomNama.textContent = pengaturan.zoomNamaSelalu;
       perbaruiNama();
     });
 
-    // Bentuk, warna, dan ukuran titik
     elTitik.addEventListener("change", function () {
       pengaturan.gayaTitik = elTitik.value;
       perbaruiTitik();
@@ -438,14 +476,12 @@
       perbaruiTitik();
     });
 
-    // Ukuran tulisan nama
     elGeserUkuranNama.addEventListener("input", function () {
       pengaturan.ukuranNama = Number(elGeserUkuranNama.value);
       elNilaiUkuranNama.textContent = pengaturan.ukuranNama;
       document.documentElement.style.setProperty("--ukuran-nama", pengaturan.ukuranNama + "px");
     });
 
-    // Tombol zoom ke semua titik
     document.getElementById("tombol-semua").addEventListener("click", zoomKeSemua);
   </script>
 </body>
