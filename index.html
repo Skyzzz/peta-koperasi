@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Peta Lokasi Indonesia</title>
+
+  <!-- CSS Leaflet -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+    }
+    #peta {
+      height: 100vh;
+      width: 100%;
+    }
+
+    /* ===== Kotak nama (tooltip) ===== */
+    .leaflet-tooltip {
+      white-space: normal;               /* nama panjang boleh turun baris */
+      max-width: 220px;
+      font-family: sans-serif;
+      font-size: var(--ukuran-nama, 13px); /* diatur dari panel */
+      font-weight: 600;
+    }
+
+    /* ===== Ikon titik ===== */
+    .ikon-kdkmp {
+      background: none;
+      border: none;
+    }
+    .ikon-kdkmp svg {
+      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.4));
+    }
+
+    /* ===== Panel pengaturan ===== */
+    #panel-pengaturan {
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      z-index: 1000;
+      font-family: sans-serif;
+      font-size: 13px;
+      text-align: right;
+    }
+    #tombol-pengaturan {
+      background: #fff;
+      border: 2px solid rgba(0, 0, 0, 0.25);
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    #isi-pengaturan {
+      margin-top: 8px;
+      width: 260px;
+      max-height: 75vh;
+      overflow-y: auto;
+      background: #fff;
+      border-radius: 8px;
+      padding: 12px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+      text-align: left;
+    }
+    #isi-pengaturan.tertutup {
+      display: none;
+    }
+    #isi-pengaturan label {
+      display: block;
+      margin-bottom: 12px;
+      font-weight: 600;
+    }
+    #isi-pengaturan select,
+    #isi-pengaturan input[type="range"] {
+      display: block;
+      width: 100%;
+      margin-top: 4px;
+    }
+    #isi-pengaturan input[type="color"] {
+      display: block;
+      width: 100%;
+      height: 32px;
+      margin-top: 4px;
+      padding: 0;
+      border: 1px solid #ccc;
+    }
+    #tombol-semua {
+      width: 100%;
+      padding: 8px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div id="peta"></div>
+
+  <!-- Panel pengaturan -->
+  <div id="panel-pengaturan">
+    <button id="tombol-pengaturan" type="button">⚙ Pengaturan</button>
+
+    <div id="isi-pengaturan">
+      <label>
+        Gaya peta
+        <select id="pilih-gaya"></select>
+      </label>
+
+      <label>
+        Tampilan nama
+        <select id="pilih-nama">
+          <option value="hover">Muncul saat di-hover</option>
+          <option value="selalu">Selalu tampil</option>
+          <option value="tidak">Tidak ditampilkan</option>
+        </select>
+      </label>
+
+      <label id="baris-zoom-nama">
+        Nama selalu tampil mulai zoom: <span id="nilai-zoom-nama"></span>
+        <input type="range" id="geser-zoom-nama" min="3" max="14" step="1">
+      </label>
+
+      <label>
+        Bentuk titik
+        <select id="pilih-titik">
+          <option value="pin">Pin</option>
+          <option value="lingkaran">Lingkaran</option>
+        </select>
+      </label>
+
+      <label>
+        Warna titik
+        <input type="color" id="warna-titik">
+      </label>
+
+      <label>
+        Ukuran titik: <span id="nilai-ukuran-titik"></span>
+        <input type="range" id="geser-ukuran-titik" min="12" max="48" step="1">
+      </label>
+
+      <label>
+        Ukuran tulisan nama: <span id="nilai-ukuran-nama"></span>
+        <input type="range" id="geser-ukuran-nama" min="9" max="24" step="1">
+      </label>
+
+      <button id="tombol-semua" type="button">Zoom ke semua titik</button>
+    </div>
+  </div>
+
+  <!-- JavaScript Leaflet -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <script>
+    // =====================================================
+    // 0. PENGATURAN AWAL (ubah di sini untuk tampilan awal)
+    // =====================================================
+    const pengaturan = {
+      gayaPeta: "OpenStreetMap standar",   // nama harus sama dengan daftar gayaPeta di bawah
+      tampilanNama: "hover",               // "hover" | "selalu" | "tidak"
+      zoomNamaSelalu: 8,                   // nama "selalu tampil" baru muncul mulai zoom ini
+      gayaTitik: "pin",                    // "pin" | "lingkaran"
+      warnaTitik: "#2a81cb",
+      ukuranTitik: 28,
+      ukuranNama: 13
+    };
+
+    // =====================================================
+    // 1. DAFTAR LOKASI
+    // =====================================================
+    const daftarLokasi = [
+      { nama: "KOPERASI DESA MERAH PUTIH KARANGGONDANG KECAMATAN MLONGGO KABUPATEN JEPARA", lat: -6.49453951389437, lng: 110.71782499690529 },
+      { nama: "KOPERASI DESA MERAH PUTIH KEMRANGGON", lat: -7.486091188726436, lng: 109.38537402447542 },
+      { nama: "KOPERASI DESA MERAH PUTIH KALILANDAK", lat: -7.468414641668415, lng: 109.44508913796645 },
+      { nama: "KOPERASI DESA MERAH PUTIH BANGSRI", lat: -6.868127, lng: 108.982118 },
+      { nama: "KOPERASI DESA MERAH PUTIH SARIREJA", lat: -6.9345466643881535, lng: 108.82262689547969 },
+      { nama: "KOPERASI DESA MERAH PUTIH BLAMBANGAN KECAMATAN BAWANG", lat: -7.389965316721721, lng: 109.64175065130786 },
+      { nama: "KOPERASI DESA MERAH PUTIH PANERUSAN WETAN", lat: -7.513512166395868, lng: 109.39529690897896 },
+      { nama: "KOPERASI DESA MERAH PUTIH NGROPOH KECAMATAN KRANGGAN KABUPATEN TEMANGGUNG", lat: -7.342895577846303, lng: 110.24512932247134 },
+      { nama: "KOPERASI DESA MERAH PUTIH MARGOLELO KECAMATAN KANDANGAN KABUPATEN TEMANGGUNG", lat: -7.196612405951977, lng: 110.2193943801409 },
+      { nama: "KOPERASI DESA MERAH PUTIH PATEKEN KECAMATAN WONOBOYO KABUPATEN TEMANGGUNG", lat: -7.2083488744311115, lng: 110.0346697243184 },
+      { nama: "KOPERASI DESA MERAH PUTIH SISALAM", lat: -6.921722054984874, lng: 109.01580858198531 },
+      { nama: "KOPERASI DESA MERAH PUTIH SIDAMULYA KECAMATAN WANASARI", lat: -6.907520348435559, lng: 109.02650795130283 },
+      { nama: "KOPERASI DESA MERAH PUTIH JATIPECARON GUBUG GROBOGAN", lat: -7.038376053235677, lng: 110.66501289363337 },
+      { nama: "KOPERASI DESA MERAH PUTIH LUMINGSER", lat: -6.927115910051137, lng: 109.09269819547958 },
+      { nama: "KOPERASI DESA MERAH PUTIH MEKAR RAHAYU KECAMATAN SUMEDANG SELATAN", lat: -6.8871420334044, lng: 107.88378638198542 },
+      { nama: "KOPERASI DESA MERAH PUTIH CIBUNGUR KECAMATAN RANCAKALONG", lat: -6.799920205972059, lng: 107.86841462261671 },
+      { nama: "KOPERASI DESA MERAH PUTIH RANJENG KECAMATAN CISITU", lat: -6.848959735193484, lng: 108.04411980912454 },
+      { nama: "KOPERASI DESA MERAH PUTIH CIEUNDEUR", lat: -6.870399790333888, lng: 107.10793193796133 },
+      { nama: "KOPERASI DESA MERAH PUTIH JAMBUDIPA", lat: -6.8658612925495826, lng: 107.0858260379613 },
+      { nama: "KOPERASI DESA MERAH PUTIH SIBUAK", lat: 0.48619666117905486, lng: 101.1258572667658 },
+      { nama: "KOPERASI DESA MERAH PUTIH SUKAREJA KECAMATAN SUKASARI", lat: -6.305932166837381, lng: 107.78580613795603 },
+      { nama: "KOPERASI DESA MERAH PUTIH PURWABAKTI KECAMATAN PAMIJAHAN", lat: -6.735272053586629, lng: 106.62556956679559 },
+      { nama: "KOPERASI DESA MERAH PUTIH JERUJU BESAR KECAMATAN SUNGAI KAKAP", lat: -0.01203387420008184, lng: 109.19429213792947 },
+      { nama: "KOPERASI DESA MERAH PUTIH MUNDAKJAYA", lat: -6.46209131382957, lng: 108.18812179562921 },
+      { nama: "KOPERASI DESA MERAH PUTIH KALIPITU", lat: 1.6983861774536424, lng: 127.97590429560329 },
+      { nama: "KOPERASI DESA MERAH PUTIH LINA INO KECAMATAN TOBELO TENGAH", lat: 1.692848298520856, lng: 128.00924672443892 },
+      { nama: "KOPERASI DESA MERAH PUTIH TANGKIT BARU", lat: -1.6237670681891947, lng: 103.70775776676727 },
+      { nama: "KOPERASI KELURAHAN MERAH PUTIH SUKODADI KECAMATAN SUKARAMI", lat: -2.905588989124371, lng: 104.69183790909936 },
+      { nama: "KOPERASI DESA MERAH PUTIH SANGGAOEN", lat: -10.778730666017458, lng: 123.0451082380063 },
+      { nama: "KOPERASI DESA MERAH PUTIH PONDOK PANJANG", lat: -2.3969375516639184, lng: 101.21168139560538 },
+      { nama: "KOPERASI DESA MERAH PUTIH TOLOUWI", lat: -8.763678443005713, lng: 118.64986218216163 },
+      { nama: "KOPERASI KELURAHAN MERAH PUTIH WANAREJA KECAMATAN SUBANG", lat: -6.574730123257765, lng: 107.79497983795878 },
+      { nama: "KOPERASI KELURAHAN MERAH PUTIH PONDOK CABE ILIR KECAMATAN PAMULANG", lat: -6.33316843830828, lng: 106.7660343226124 },
+      { nama: "KOPERASI DESA MERAH PUTIH MENES", lat: -6.389689567547441, lng: 105.92250483795863 },
+      { nama: "KOPERASI DESA MERAH PUTIH SUKARAME KECAMATAN SAJIRA", lat: -6.47200845868702, lng: 106.36494353795725 },
+      { nama: "KOPERASI DESA MERAH PUTIH MEKARBAKTI KECAMATAN PAMULIHAN", lat: -6.921979353843251, lng: 107.83245413796153 },
+      { nama: "KOPERASI DESA MERAH PUTIH KARYAMUKTI KECAMATAN CIBATU", lat: -7.088472673373621, lng: 108.01409192447107 },
+      { nama: "KOPERASI DESA MERAH PUTIH MALEO JAYA", lat: -1.2853674481393884, lng: 122.39527719560273 },
+      { nama: "KOPERASI DESA MERAH PUTIH BUMIHARJO KECAMATAN MOILONG", lat: -1.4568036075353477, lng: 122.38143410909517 },
+      { nama: "KOPERASI DESA MERAH PUTIH TOIMA", lat: -0.7903306458847007, lng: 122.34217760909307 },
+      { nama: "KOPERASI DESA MERAH PUTIH LONTOS KECAMATAN LUWUK TIMUR", lat: -0.8794234493198271, lng: 122.97567253793065 },
+      { nama: "KOPERASI KELURAHAN MERAH PUTIH PAGERAGUNG KECAMATAN WALANTAKA KOTA SERANG", lat: -6.143852652069231, lng: 106.21444313795494 },
+      { nama: "KOPERASI DESA MERAH PUTIH KAPUWILA", lat: -4.3343360835632785, lng: 122.0807346091058 },
+      { nama: "KOPERASI DESA MERAH PUTIH DANDA JAYA", lat: -3.1076197052990664, lng: 114.67202669560847 },
+      { nama: "KOPERASI DESA MERAH PUTIH MESAKADA KECAMATAN TANDUKKALUA", lat: -3.104357217779907, lng: 119.31345866677255 },
+      { nama: "KOPERASI DESA MERAH PUTIH SAITNIHUTA KECAMATAN DOLOK SANGGUL", lat: 2.1782368902674465, lng: 98.76928180909667 },
+      { nama: "KOPERASI DESA MERAH PUTIH SIBORBORON", lat: 2.200810034849681, lng: 98.70665059560461 },
+      { nama: "KOPERASI DESA MERAH PUTIH SIPONJOT KECAMATAN LINTONGNIHUTA", lat: 2.2778406650657588, lng: 98.81984616676927 },
+      { nama: "KOPERASI DESA MERAH PUTIH LOMPO TENGAH", lat: -4.508432343640876, lng: 119.66020745328694 },
+      { nama: "KOPERASI DESA MERAH PUTIH LIBURENG", lat: -4.5167618104961855, lng: 119.72483002445136 },
+      { nama: "KOPERASI DESA MERAH PUTIH RINGIN JAYA KECAMATAN PULAU BURUNG", lat: 0.3243718817703888, lng: 103.31310249215781 }
+
+      // BELUM ADA KOORDINAT YANG BENAR (tambahkan sendiri jika sudah ketemu):
+      // KOPERASI DESA MERAH PUTIH HAURWANGI KECAMATAN HAURWANGI
+      // KOPERASI DESA MERAH PUTIH ANABANUA
+    ];
+
+    // =====================================================
+    // 2. MEMBUAT PETA
+    // =====================================================
+    const peta = L.map("peta").setView([-2.5, 118], 5);
+
+    // =====================================================
+    // 3. GAYA PETA
+    // =====================================================
+    const kunciPeta = "cb1_5px1_1_f3b469834cd0e462920e7717";
+    const atribusiCarto = "&copy; OpenStreetMap contributors &copy; CARTO";
+
+    function buatLapisCarto(gaya) {
+      return L.tileLayer(
+        "https://basemaps.cartocdn.com/rastertiles/" + gaya + "/{z}/{x}/{y}{r}.png?key=" + kunciPeta,
+        { maxZoom: 19, attribution: atribusiCarto }
+      );
+    }
+
+    const gayaPeta = {
+      "Terang polos (tanpa tulisan)": buatLapisCarto("light_nolabels"),
+      "Gelap polos (tanpa tulisan)":  buatLapisCarto("dark_nolabels"),
+      "Terang (dengan tulisan)":      buatLapisCarto("light_all"),
+      "Gelap (dengan tulisan)":       buatLapisCarto("dark_all"),
+      "Berwarna (Voyager)":           buatLapisCarto("voyager"),
+      "OpenStreetMap standar": L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: "&copy; OpenStreetMap contributors"
+      })
+    };
+
+    let lapisanAktif = gayaPeta[pengaturan.gayaPeta] || gayaPeta["OpenStreetMap standar"];
+    lapisanAktif.addTo(peta);
+
+    // =====================================================
+    // 4. IKON TITIK (pin atau lingkaran)
+    // =====================================================
+    function buatIkon() {
+      const ukuran = pengaturan.ukuranTitik;
+      const warna = pengaturan.warnaTitik;
+
+      if (pengaturan.gayaTitik === "pin") {
+        const lebar = ukuran;
+        const tinggi = Math.round(ukuran * 34 / 24);
+        const svg =
+          '<svg viewBox="0 0 24 34" width="' + lebar + '" height="' + tinggi + '" xmlns="http://www.w3.org/2000/svg">' +
+          '<path d="M12 1C6 1 1.5 5.5 1.5 11.5 1.5 19 12 33 12 33S22.5 19 22.5 11.5C22.5 5.5 18 1 12 1z" ' +
+          'fill="' + warna + '" stroke="#ffffff" stroke-width="1.5"/>' +
+          '<circle cx="12" cy="11.5" r="4" fill="#ffffff"/>' +
+          '</svg>';
+
+        return L.divIcon({
+          className: "ikon-kdkmp",
+          html: svg,
+          iconSize: [lebar, tinggi],
+          iconAnchor: [lebar / 2, tinggi],
+          tooltipAnchor: [0, -tinggi + 2]
+        });
+      }
+
+      // gaya lingkaran
+      const diameter = Math.round(ukuran * 0.6);
+      const lingkaran =
+        '<div style="box-sizing:border-box;width:' + diameter + 'px;height:' + diameter + 'px;' +
+        'background:' + warna + ';border:2px solid #ffffff;border-radius:50%;' +
+        'box-shadow:0 0 3px rgba(0,0,0,0.5);"></div>';
+
+      return L.divIcon({
+        className: "ikon-kdkmp",
+        html: lingkaran,
+        iconSize: [diameter, diameter],
+        iconAnchor: [diameter / 2, diameter / 2],
+        tooltipAnchor: [0, -diameter / 2]
+      });
+    }
+
+    // =====================================================
+    // 5. MENITIKKAN SEMUA LOKASI
+    // =====================================================
+    const semuaMarker = [];
+    const semuaTitik = [];
+
+    daftarLokasi.forEach(function (lokasi) {
+      const marker = L.marker([lokasi.lat, lokasi.lng], { icon: buatIkon() }).addTo(peta);
+      semuaMarker.push({ marker: marker, nama: lokasi.nama });
+      semuaTitik.push([lokasi.lat, lokasi.lng]);
+    });
+
+    // Memperbarui bentuk, warna, dan ukuran semua titik
+    function perbaruiTitik() {
+      semuaMarker.forEach(function (item) {
+        item.marker.setIcon(buatIkon());
+      });
+      perbaruiNama(); // posisi nama ikut menyesuaikan ukuran ikon
+    }
+
+    // Memperbarui cara nama ditampilkan
+    function perbaruiNama() {
+      const modeSelalu =
+        pengaturan.tampilanNama === "selalu" &&
+        peta.getZoom() >= pengaturan.zoomNamaSelalu;
+
+      semuaMarker.forEach(function (item) {
+        item.marker.unbindTooltip();
+
+        if (pengaturan.tampilanNama === "tidak") {
+          return; // tidak ada nama sama sekali
+        }
+
+        item.marker.bindTooltip(item.nama, {
+          direction: "top",
+          permanent: modeSelalu,   // true = selalu tampil
+          sticky: !modeSelalu      // mengikuti kursor hanya untuk mode hover
+        });
+      });
+    }
+
+    // Saat zoom berubah, cek lagi apakah nama boleh selalu tampil
+    peta.on("zoomend", perbaruiNama);
+
+    // Zoom otomatis supaya semua titik terlihat
+    function zoomKeSemua() {
+      if (semuaTitik.length > 0) {
+        peta.fitBounds(semuaTitik, { padding: [40, 40] });
+      }
+    }
+
+    zoomKeSemua();
+    perbaruiNama();
+
+    // =====================================================
+    // 6. MENGHUBUNGKAN PANEL PENGATURAN
+    // =====================================================
+    const elGaya = document.getElementById("pilih-gaya");
+    const elNama = document.getElementById("pilih-nama");
+    const elBarisZoomNama = document.getElementById("baris-zoom-nama");
+    const elGeserZoomNama = document.getElementById("geser-zoom-nama");
+    const elNilaiZoomNama = document.getElementById("nilai-zoom-nama");
+    const elTitik = document.getElementById("pilih-titik");
+    const elWarna = document.getElementById("warna-titik");
+    const elGeserUkuranTitik = document.getElementById("geser-ukuran-titik");
+    const elNilaiUkuranTitik = document.getElementById("nilai-ukuran-titik");
+    const elGeserUkuranNama = document.getElementById("geser-ukuran-nama");
+    const elNilaiUkuranNama = document.getElementById("nilai-ukuran-nama");
+
+    // Isi pilihan gaya peta
+    Object.keys(gayaPeta).forEach(function (namaGaya) {
+      const opsi = document.createElement("option");
+      opsi.value = namaGaya;
+      opsi.textContent = namaGaya;
+      elGaya.appendChild(opsi);
+    });
+
+    // Samakan isi panel dengan pengaturan awal
+    function tampilkanNilaiAwal() {
+      elGaya.value = gayaPeta[pengaturan.gayaPeta] ? pengaturan.gayaPeta : "OpenStreetMap standar";
+      elNama.value = pengaturan.tampilanNama;
+      elGeserZoomNama.value = pengaturan.zoomNamaSelalu;
+      elNilaiZoomNama.textContent = pengaturan.zoomNamaSelalu;
+      elTitik.value = pengaturan.gayaTitik;
+      elWarna.value = pengaturan.warnaTitik;
+      elGeserUkuranTitik.value = pengaturan.ukuranTitik;
+      elNilaiUkuranTitik.textContent = pengaturan.ukuranTitik;
+      elGeserUkuranNama.value = pengaturan.ukuranNama;
+      elNilaiUkuranNama.textContent = pengaturan.ukuranNama;
+      document.documentElement.style.setProperty("--ukuran-nama", pengaturan.ukuranNama + "px");
+      elBarisZoomNama.style.display = pengaturan.tampilanNama === "selalu" ? "block" : "none";
+    }
+    tampilkanNilaiAwal();
+
+    // Buka / tutup panel
+    document.getElementById("tombol-pengaturan").addEventListener("click", function () {
+      document.getElementById("isi-pengaturan").classList.toggle("tertutup");
+    });
+
+    // Ganti gaya peta
+    elGaya.addEventListener("change", function () {
+      peta.removeLayer(lapisanAktif);
+      lapisanAktif = gayaPeta[elGaya.value];
+      lapisanAktif.addTo(peta);
+    });
+
+    // Ganti cara tampil nama
+    elNama.addEventListener("change", function () {
+      pengaturan.tampilanNama = elNama.value;
+      elBarisZoomNama.style.display = pengaturan.tampilanNama === "selalu" ? "block" : "none";
+      perbaruiNama();
+    });
+
+    // Zoom minimum untuk nama "selalu tampil"
+    elGeserZoomNama.addEventListener("input", function () {
+      pengaturan.zoomNamaSelalu = Number(elGeserZoomNama.value);
+      elNilaiZoomNama.textContent = pengaturan.zoomNamaSelalu;
+      perbaruiNama();
+    });
+
+    // Bentuk, warna, dan ukuran titik
+    elTitik.addEventListener("change", function () {
+      pengaturan.gayaTitik = elTitik.value;
+      perbaruiTitik();
+    });
+
+    elWarna.addEventListener("input", function () {
+      pengaturan.warnaTitik = elWarna.value;
+      perbaruiTitik();
+    });
+
+    elGeserUkuranTitik.addEventListener("input", function () {
+      pengaturan.ukuranTitik = Number(elGeserUkuranTitik.value);
+      elNilaiUkuranTitik.textContent = pengaturan.ukuranTitik;
+      perbaruiTitik();
+    });
+
+    // Ukuran tulisan nama
+    elGeserUkuranNama.addEventListener("input", function () {
+      pengaturan.ukuranNama = Number(elGeserUkuranNama.value);
+      elNilaiUkuranNama.textContent = pengaturan.ukuranNama;
+      document.documentElement.style.setProperty("--ukuran-nama", pengaturan.ukuranNama + "px");
+    });
+
+    // Tombol zoom ke semua titik
+    document.getElementById("tombol-semua").addEventListener("click", zoomKeSemua);
+  </script>
+</body>
+</html>
