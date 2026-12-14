@@ -36,6 +36,38 @@
       filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.4));
     }
 
+    /* ===== Isi popup (saat titik diklik) ===== */
+    .isi-popup {
+      font-family: sans-serif;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+    .isi-popup strong {
+      display: block;
+      margin-bottom: 6px;
+    }
+    .isi-popup .catatan {
+      margin-top: 8px;
+      font-size: 11px;
+      color: #666;
+    }
+    .tombol-gmaps {
+      display: block;
+      margin-top: 6px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      text-align: center;
+      text-decoration: none;
+      font-weight: 600;
+      background: #1a73e8;
+      color: #ffffff !important;
+    }
+    .tombol-gmaps.kedua {
+      background: #ffffff;
+      color: #1a73e8 !important;
+      border: 1px solid #1a73e8;
+    }
+
     /* ===== Panel pengaturan ===== */
     #panel-pengaturan {
       position: fixed;
@@ -281,7 +313,8 @@
           html: svg,
           iconSize: [lebar, tinggi],
           iconAnchor: [lebar / 2, tinggi],
-          tooltipAnchor: [0, -tinggi + 2]
+          tooltipAnchor: [0, -tinggi + 2],
+          popupAnchor: [0, -tinggi + 2]
         });
       }
 
@@ -297,18 +330,77 @@
         html: lingkaran,
         iconSize: [diameter, diameter],
         iconAnchor: [diameter / 2, diameter / 2],
-        tooltipAnchor: [0, -diameter / 2]
+        tooltipAnchor: [0, -diameter / 2],
+        popupAnchor: [0, -diameter / 2]
       });
     }
 
     // =====================================================
-    // 5. MENITIKKAN SEMUA LOKASI
+    // 5. ISI POPUP (nama + tombol Google Maps)
+    // =====================================================
+    function buatIsiPopup(lokasi) {
+      const kotak = document.createElement("div");
+      kotak.className = "isi-popup";
+
+      const judul = document.createElement("strong");
+      judul.textContent = lokasi.nama;
+      kotak.appendChild(judul);
+
+      // Tombol 1: rute dari posisi pengguna ke titik ini
+      const tombolRute = document.createElement("a");
+      tombolRute.className = "tombol-gmaps";
+      tombolRute.textContent = "Rute ke titik ini";
+      tombolRute.href =
+        "https://www.google.com/maps/dir/?api=1&destination=" + lokasi.lat + "," + lokasi.lng;
+      tombolRute.target = "_blank";
+      tombolRute.rel = "noopener";
+      kotak.appendChild(tombolRute);
+
+      // Tombol 2: cari nama koperasi di Google Maps
+      const tombolCari = document.createElement("a");
+      tombolCari.className = "tombol-gmaps kedua";
+      tombolCari.textContent = "Cari nama di Google Maps";
+      tombolCari.href =
+        "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(lokasi.nama);
+      tombolCari.target = "_blank";
+      tombolCari.rel = "noopener";
+      kotak.appendChild(tombolCari);
+
+      const catatan = document.createElement("div");
+      catatan.className = "catatan";
+      catatan.textContent = "Titik di peta ini perkiraan lokasi, bukan alamat pasti kantor.";
+      kotak.appendChild(catatan);
+
+      return kotak;
+    }
+
+    // =====================================================
+    // 6. MENITIKKAN SEMUA LOKASI
     // =====================================================
     const semuaMarker = [];
     const semuaTitik = [];
 
+    function namaBolehSelalu() {
+      return pengaturan.tampilanNama === "selalu" &&
+             peta.getZoom() >= pengaturan.zoomNamaSelalu;
+    }
+
     daftarLokasi.forEach(function (lokasi) {
       const marker = L.marker([lokasi.lat, lokasi.lng], { icon: buatIkon() }).addTo(peta);
+
+      // Popup saat diklik / diketuk
+      marker.bindPopup(buatIsiPopup(lokasi), { maxWidth: 260 });
+
+      // Supaya nama dan popup tidak saling tumpuk
+      marker.on("popupopen", function () {
+        marker.closeTooltip();
+      });
+      marker.on("popupclose", function () {
+        if (namaBolehSelalu()) {
+          marker.openTooltip();
+        }
+      });
+
       semuaMarker.push({ marker: marker, nama: lokasi.nama });
       semuaTitik.push([lokasi.lat, lokasi.lng]);
     });
@@ -323,9 +415,7 @@
 
     // Memperbarui cara nama ditampilkan
     function perbaruiNama() {
-      const modeSelalu =
-        pengaturan.tampilanNama === "selalu" &&
-        peta.getZoom() >= pengaturan.zoomNamaSelalu;
+      const modeSelalu = namaBolehSelalu();
 
       semuaMarker.forEach(function (item) {
         item.marker.unbindTooltip();
@@ -356,7 +446,7 @@
     perbaruiNama();
 
     // =====================================================
-    // 6. MENGHUBUNGKAN PANEL PENGATURAN
+    // 7. MENGHUBUNGKAN PANEL PENGATURAN
     // =====================================================
     const elGaya = document.getElementById("pilih-gaya");
     const elNama = document.getElementById("pilih-nama");
