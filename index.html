@@ -33,6 +33,10 @@
       filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.4));
     }
 
+<<<<<<< HEAD
+=======
+    /* ===== Isi popup (saat titik diklik) ===== */
+>>>>>>> 59f843a1c9920339e0931a193e8b4b112cde5345
     .isi-popup {
       font-family: sans-serif;
       font-size: 13px;
@@ -64,6 +68,10 @@
       border: 1px solid #1a73e8;
     }
 
+<<<<<<< HEAD
+=======
+    /* ===== Panel pengaturan ===== */
+>>>>>>> 59f843a1c9920339e0931a193e8b4b112cde5345
     #panel-pengaturan {
       position: fixed;
       top: 10px;
@@ -307,6 +315,12 @@
       });
     }
 
+<<<<<<< HEAD
+=======
+    // =====================================================
+    // 5. ISI POPUP (nama + tombol Google Maps)
+    // =====================================================
+>>>>>>> 59f843a1c9920339e0931a193e8b4b112cde5345
     function buatIsiPopup(lokasi) {
       const kotak = document.createElement("div");
       kotak.className = "isi-popup";
@@ -315,6 +329,10 @@
       judul.textContent = lokasi.nama;
       kotak.appendChild(judul);
 
+<<<<<<< HEAD
+=======
+      // Tombol 1: rute dari posisi pengguna ke titik ini
+>>>>>>> 59f843a1c9920339e0931a193e8b4b112cde5345
       const tombolRute = document.createElement("a");
       tombolRute.className = "tombol-gmaps";
       tombolRute.textContent = "Rute ke titik ini";
@@ -324,6 +342,10 @@
       tombolRute.rel = "noopener";
       kotak.appendChild(tombolRute);
 
+<<<<<<< HEAD
+=======
+      // Tombol 2: cari nama koperasi di Google Maps
+>>>>>>> 59f843a1c9920339e0931a193e8b4b112cde5345
       const tombolCari = document.createElement("a");
       tombolCari.className = "tombol-gmaps kedua";
       tombolCari.textContent = "Cari nama di Google Maps";
@@ -341,6 +363,12 @@
       return kotak;
     }
 
+<<<<<<< HEAD
+=======
+    // =====================================================
+    // 6. MENITIKKAN SEMUA LOKASI
+    // =====================================================
+>>>>>>> 59f843a1c9920339e0931a193e8b4b112cde5345
     const semuaMarker = [];
     const semuaTitik = [];
 
@@ -352,8 +380,15 @@
     daftarLokasi.forEach(function (lokasi) {
       const marker = L.marker([lokasi.lat, lokasi.lng], { icon: buatIkon() }).addTo(peta);
 
+<<<<<<< HEAD
       marker.bindPopup(buatIsiPopup(lokasi), { maxWidth: 260 });
 
+=======
+      // Popup saat diklik / diketuk
+      marker.bindPopup(buatIsiPopup(lokasi), { maxWidth: 260 });
+
+      // Supaya nama dan popup tidak saling tumpuk
+>>>>>>> 59f843a1c9920339e0931a193e8b4b112cde5345
       marker.on("popupopen", function () {
         marker.closeTooltip();
       });
@@ -403,6 +438,12 @@
     zoomKeSemua();
     perbaruiNama();
 
+<<<<<<< HEAD
+=======
+    // =====================================================
+    // 7. MENGHUBUNGKAN PANEL PENGATURAN
+    // =====================================================
+>>>>>>> 59f843a1c9920339e0931a193e8b4b112cde5345
     const elGaya = document.getElementById("pilih-gaya");
     const elNama = document.getElementById("pilih-nama");
     const elBarisZoomNama = document.getElementById("baris-zoom-nama");
