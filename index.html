@@ -9,23 +9,117 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
   <style>
+    /* =====================================================
+       TEMA (ubah warna di sini; otomatis terang / gelap)
+       ===================================================== */
+    :root {
+      color-scheme: light dark;
+      --latar: rgba(255, 255, 255, 0.9);
+      --solid: #ffffff;
+      --kontrol: rgba(0, 0, 0, 0.05);
+      --teks: #1f2328;
+      --teks-pudar: #6b7280;
+      --garis: rgba(0, 0, 0, 0.08);
+      --aksen: #2563eb;
+      --aksen-teks: #ffffff;
+      --bayangan: 0 6px 24px rgba(0, 0, 0, 0.14);
+      --tip-bg: #1f2328;
+      --tip-teks: #ffffff;
+      --ukuran-nama: 13px;
+      --radius: 14px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --latar: rgba(30, 33, 38, 0.9);
+        --solid: #2b2f36;
+        --kontrol: rgba(255, 255, 255, 0.08);
+        --teks: #e8eaed;
+        --teks-pudar: #9aa0a6;
+        --garis: rgba(255, 255, 255, 0.12);
+        --aksen: #60a5fa;
+        --aksen-teks: #0b1220;
+        --bayangan: 0 6px 24px rgba(0, 0, 0, 0.5);
+        --tip-bg: #f1f3f4;
+        --tip-teks: #1f2328;
+      }
+    }
+
     html, body {
       height: 100%;
       margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: var(--teks);
+    }
+    [hidden] {
+      display: none !important;
     }
     #peta {
       height: 100vh;
       width: 100%;
     }
 
-    /* ===== Kotak nama (tooltip) ===== */
+    /* ===== Kartu (dasar untuk semua panel melayang) ===== */
+    .kartu {
+      background: var(--latar);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--garis);
+      border-radius: var(--radius);
+      box-shadow: var(--bayangan);
+    }
+
+    /* ===== Kontrol zoom dan atribusi bawaan Leaflet ===== */
+    .leaflet-bar {
+      border: none !important;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: var(--bayangan);
+    }
+    .leaflet-bar a,
+    .leaflet-touch .leaflet-bar a {
+      width: 36px;
+      height: 36px;
+      line-height: 36px;
+      background: var(--latar);
+      color: var(--teks);
+      border-bottom: 1px solid var(--garis);
+      border-radius: 0 !important;
+    }
+    .leaflet-bar a:last-child {
+      border-bottom: none;
+    }
+    .leaflet-bar a:hover {
+      background: var(--solid);
+      color: var(--teks);
+    }
+    .leaflet-control-attribution {
+      background: var(--latar) !important;
+      color: var(--teks-pudar) !important;
+      font-size: 10px;
+      border-radius: 8px 0 0 0;
+    }
+    .leaflet-control-attribution a {
+      color: var(--teks-pudar) !important;
+    }
+
+    /* ===== Kotak nama saat hover (tooltip) ===== */
     .leaflet-tooltip {
       white-space: normal;
       max-width: 220px;
-      font-family: sans-serif;
-      font-size: var(--ukuran-nama, 13px);
+      background: var(--tip-bg);
+      color: var(--tip-teks);
+      border: none;
+      border-radius: 8px;
+      padding: 6px 10px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+      font-size: var(--ukuran-nama);
       font-weight: 600;
+      line-height: 1.3;
     }
+    .leaflet-tooltip-top:before    { border-top-color: var(--tip-bg); }
+    .leaflet-tooltip-bottom:before { border-bottom-color: var(--tip-bg); }
+    .leaflet-tooltip-left:before   { border-left-color: var(--tip-bg); }
+    .leaflet-tooltip-right:before  { border-right-color: var(--tip-bg); }
 
     /* ===== Ikon titik ===== */
     .ikon-kdkmp {
@@ -33,254 +127,379 @@
       border: none;
     }
     .ikon-kdkmp svg {
-      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.4));
+      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
     }
 
-    /* ===== Isi popup (saat titik diklik) ===== */
-    .isi-popup {
-      font-family: sans-serif;
-      font-size: 13px;
+    /* ===== Popup (saat titik diklik) ===== */
+    .leaflet-popup-content-wrapper {
+      background: var(--solid);
+      color: var(--teks);
+      border-radius: 14px;
+      box-shadow: var(--bayangan);
+    }
+    .leaflet-popup-tip {
+      background: var(--solid);
+    }
+    .leaflet-popup-content {
+      margin: 14px 16px;
       line-height: 1.4;
     }
-    .isi-popup strong {
-      display: block;
-      margin-bottom: 4px;
+    .leaflet-container a.leaflet-popup-close-button {
+      color: var(--teks-pudar);
     }
-    .isi-popup .bentuk-popup {
-      margin-bottom: 6px;
-      color: #444;
+    .judul-popup {
+      font-size: 14px;
+      font-weight: 700;
+      padding-right: 14px;
     }
-    .isi-popup .catatan {
+    .lencana {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
       margin-top: 8px;
-      font-size: 11px;
-      color: #666;
+      padding: 3px 10px 3px 8px;
+      border-radius: 999px;
+      background: var(--kontrol);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .lencana .titik-warna {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
     }
     .tombol-gmaps {
       display: block;
-      margin-top: 6px;
-      padding: 8px 10px;
-      border-radius: 6px;
+      margin-top: 8px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--aksen);
       text-align: center;
       text-decoration: none;
+      font-size: 13px;
       font-weight: 600;
-      background: #1a73e8;
-      color: #ffffff !important;
+      background: transparent;
+      color: var(--aksen) !important;
     }
-    .tombol-gmaps.kedua {
-      background: #ffffff;
-      color: #1a73e8 !important;
-      border: 1px solid #1a73e8;
+    .tombol-gmaps.utama {
+      background: var(--aksen);
+      color: var(--aksen-teks) !important;
+    }
+    .catatan {
+      margin-top: 10px;
+      font-size: 11px;
+      color: var(--teks-pudar);
     }
 
-    /* ===== Legenda + filter (pojok kiri bawah) ===== */
-    #legenda {
+    /* ===== Filter bentuk koperasi (pojok kiri bawah) ===== */
+    #filter {
       position: fixed;
-      left: 10px;
-      bottom: 28px;
+      left: 12px;
+      bottom: 16px;
       z-index: 1000;
-      background: #ffffff;
-      border-radius: 8px;
-      padding: 10px 12px;
-      font-family: sans-serif;
-      font-size: 12px;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 190px;
     }
-    #legenda .judul-legenda {
+    #filter .caption {
+      padding: 0 4px 2px;
+      font-size: 11px;
       font-weight: 700;
-      margin-bottom: 6px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--teks-pudar);
     }
-    .baris-legenda {
+    .chip {
       display: flex;
       align-items: center;
       gap: 8px;
-      margin-bottom: 6px;
+      width: 100%;
+      padding: 7px 12px;
+      border: 1px solid var(--garis);
+      border-radius: 999px;
+      background: var(--solid);
+      color: var(--teks);
+      font: inherit;
+      font-size: 12.5px;
       cursor: pointer;
-      user-select: none;
     }
-    .baris-legenda input[type="checkbox"] {
-      margin: 0;
-      cursor: pointer;
-    }
-    .kotak-warna {
-      width: 14px;
-      height: 14px;
+    .chip .titik-warna {
+      width: 10px;
+      height: 10px;
       border-radius: 50%;
-      border: 2px solid #ffffff;
-      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
       flex: none;
     }
+    .chip .jumlah {
+      margin-left: auto;
+      padding-left: 10px;
+      color: var(--teks-pudar);
+      font-variant-numeric: tabular-nums;
+    }
+    .chip:not(.aktif) {
+      opacity: 0.55;
+    }
+    .chip:not(.aktif) .label {
+      text-decoration: line-through;
+    }
+    .chip:not(.aktif) .titik-warna {
+      background: transparent !important;
+      box-shadow: inset 0 0 0 2px var(--teks-pudar);
+    }
     #tombol-tampil-semua {
-      width: 100%;
-      margin-top: 4px;
-      padding: 6px;
+      margin-top: 2px;
+      padding: 4px;
+      border: none;
+      background: none;
+      color: var(--aksen);
+      font: inherit;
       font-size: 12px;
+      font-weight: 600;
       cursor: pointer;
     }
 
-    /* ===== Panel pengaturan ===== */
-    #panel-pengaturan {
+    /* ===== Pengaturan (pojok kanan atas) ===== */
+    #pengaturan-wadah {
       position: fixed;
-      top: 10px;
-      right: 10px;
+      top: 12px;
+      right: 12px;
       z-index: 1000;
-      font-family: sans-serif;
-      font-size: 13px;
-      text-align: right;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
     }
     #tombol-pengaturan {
-      background: #fff;
-      border: 2px solid rgba(0, 0, 0, 0.25);
-      border-radius: 6px;
-      padding: 8px 12px;
-      font-weight: 600;
+      width: 42px;
+      height: 42px;
+      padding: 0;
+      display: grid;
+      place-items: center;
+      color: var(--teks);
       cursor: pointer;
     }
-    #isi-pengaturan {
-      margin-top: 8px;
-      width: 260px;
-      max-height: 75vh;
+    #panel {
+      width: 300px;
+      max-width: calc(100vw - 24px);
+      max-height: calc(100vh - 84px);
       overflow-y: auto;
-      background: #fff;
-      border-radius: 8px;
-      padding: 12px;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
-      text-align: left;
+      box-sizing: border-box;
+      padding: 4px 16px 16px;
+      font-size: 13px;
     }
-    #isi-pengaturan.tertutup {
+    #panel.tertutup {
       display: none;
     }
-    #isi-pengaturan label {
-      display: block;
-      margin-bottom: 12px;
-      font-weight: 600;
+    .bagian {
+      padding: 14px 0;
+      border-bottom: 1px solid var(--garis);
     }
-    #isi-pengaturan select,
-    #isi-pengaturan input[type="range"] {
-      display: block;
-      width: 100%;
-      margin-top: 4px;
+    .bagian:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
     }
-    #isi-pengaturan input[type="color"] {
-      display: block;
-      width: 100%;
-      height: 32px;
-      margin-top: 4px;
-      padding: 0;
-      border: 1px solid #ccc;
-    }
-    #tombol-semua {
-      width: 100%;
-      padding: 8px;
-      cursor: pointer;
+    .judul-bagian {
+      margin-bottom: 10px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--teks-pudar);
     }
 
-    /* ===== Pilihan warna per bentuk koperasi (di panel) ===== */
-    #warna-bentuk {
-      margin-bottom: 12px;
+    /* Dropdown */
+    #pilih-gaya {
+      width: 100%;
+      padding: 9px 30px 9px 12px;
+      border: 1px solid var(--garis);
+      border-radius: 10px;
+      background-color: var(--kontrol);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239aa0a6' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      color: var(--teks);
+      font: inherit;
+      -webkit-appearance: none;
+      appearance: none;
     }
-    #warna-bentuk .judul-kecil {
+
+    /* Tombol geser (segmented) */
+    .segmen {
+      display: flex;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 10px;
+      background: var(--kontrol);
+    }
+    .segmen button {
+      flex: 1;
+      padding: 7px 4px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--teks-pudar);
+      font: inherit;
+      font-size: 12.5px;
       font-weight: 600;
+      cursor: pointer;
+    }
+    .segmen button.aktif {
+      background: var(--solid);
+      color: var(--teks);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+    }
+
+    /* Slider */
+    .baris-slider {
+      margin-top: 14px;
+    }
+    .label-slider {
+      display: flex;
+      justify-content: space-between;
       margin-bottom: 6px;
+      font-size: 12.5px;
+    }
+    .label-slider output {
+      color: var(--teks-pudar);
+      font-variant-numeric: tabular-nums;
+    }
+    input[type="range"] {
+      width: 100%;
+      margin: 0;
+      accent-color: var(--aksen);
+    }
+
+    /* Warna per bentuk */
+    .sub-judul {
+      margin: 16px 0 2px;
+      font-size: 12.5px;
+      font-weight: 600;
     }
     .baris-warna {
       display: flex;
       align-items: center;
-      gap: 8px;
-      margin-bottom: 6px;
+      gap: 10px;
+      margin-top: 10px;
+      font-size: 12.5px;
     }
-    #isi-pengaturan .baris-warna input[type="color"] {
-      display: inline-block;
-      width: 40px;
-      height: 28px;
-      margin: 0;
+    .baris-warna input[type="color"] {
+      -webkit-appearance: none;
+      appearance: none;
       flex: none;
+      width: 26px;
+      height: 26px;
+      padding: 0;
+      border: none;
+      border-radius: 50%;
+      background: none;
+      box-shadow: 0 0 0 1px var(--garis);
+      cursor: pointer;
     }
+    .baris-warna input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+    .baris-warna input[type="color"]::-webkit-color-swatch { border: none; border-radius: 50%; }
+    .baris-warna input[type="color"]::-moz-color-swatch { border: none; border-radius: 50%; }
 
-    /* ===== Info koperasi yang belum punya koordinat ===== */
-    #info-koordinat {
-      margin-top: 12px;
-      font-size: 12px;
-      line-height: 1.4;
+    /* Tombol utama */
+    .tombol-utama {
+      width: 100%;
+      padding: 10px;
+      border: none;
+      border-radius: 10px;
+      background: var(--aksen);
+      color: var(--aksen-teks);
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
     }
-    #rincian-kosong {
-      margin-top: 6px;
+    .tombol-utama:hover {
+      opacity: 0.9;
+    }
+    .info {
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--teks-pudar);
     }
     #rincian-kosong summary {
-      cursor: pointer;
+      margin-top: 10px;
+      font-size: 12.5px;
       font-weight: 600;
+      cursor: pointer;
     }
     #daftar-kosong {
-      margin: 6px 0 0;
+      margin: 8px 0 0;
       padding-left: 18px;
+      font-size: 12px;
     }
     #daftar-kosong li {
-      margin-bottom: 4px;
+      margin-bottom: 6px;
+    }
+    #daftar-kosong a {
+      color: var(--aksen);
     }
     #daftar-kosong .bentuk-kecil {
-      color: #666;
+      color: var(--teks-pudar);
     }
   </style>
 </head>
 <body>
   <div id="peta"></div>
 
-  <!-- Legenda + filter bentuk koperasi -->
-  <div id="legenda">
-    <div class="judul-legenda">Tampilkan bentuk koperasi</div>
-    <div id="isi-legenda"></div>
-    <button id="tombol-tampil-semua" type="button">Tampilkan semua</button>
+  <!-- Filter bentuk koperasi -->
+  <div id="filter" class="kartu">
+    <div class="caption">Bentuk koperasi</div>
+    <div id="daftar-chip"></div>
+    <button id="tombol-tampil-semua" type="button" hidden>Tampilkan semua</button>
   </div>
 
-  <!-- Panel pengaturan -->
-  <div id="panel-pengaturan">
-    <button id="tombol-pengaturan" type="button">⚙ Pengaturan</button>
+  <!-- Pengaturan -->
+  <div id="pengaturan-wadah">
+    <button id="tombol-pengaturan" class="kartu" type="button" aria-label="Pengaturan" aria-expanded="false">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/>
+        <circle cx="16" cy="6" r="2"/>
+        <circle cx="10" cy="12" r="2"/>
+        <circle cx="18" cy="18" r="2"/>
+      </svg>
+    </button>
 
-    <div id="isi-pengaturan">
-      <label>
-        Gaya peta
-        <select id="pilih-gaya"></select>
-      </label>
-
-      <label>
-        Tampilan nama
-        <select id="pilih-nama">
-          <option value="hover">Muncul saat di-hover</option>
-          <option value="selalu">Selalu tampil</option>
-          <option value="tidak">Tidak ditampilkan</option>
-        </select>
-      </label>
-
-      <label id="baris-zoom-nama">
-        Nama selalu tampil mulai zoom: <span id="nilai-zoom-nama"></span>
-        <input type="range" id="geser-zoom-nama" min="3" max="14" step="1">
-      </label>
-
-      <label>
-        Bentuk titik
-        <select id="pilih-titik">
-          <option value="pin">Pin</option>
-          <option value="lingkaran">Lingkaran</option>
-        </select>
-      </label>
-
-      <div id="warna-bentuk">
-        <div class="judul-kecil">Warna per bentuk koperasi</div>
+    <div id="panel" class="kartu tertutup">
+      <div class="bagian">
+        <div class="judul-bagian">Peta</div>
+        <select id="pilih-gaya" aria-label="Gaya peta"></select>
       </div>
 
-      <label>
-        Ukuran titik: <span id="nilai-ukuran-titik"></span>
-        <input type="range" id="geser-ukuran-titik" min="12" max="48" step="1">
-      </label>
+      <div class="bagian">
+        <div class="judul-bagian">Nama koperasi</div>
+        <div id="segmen-nama" class="segmen"></div>
 
-      <label>
-        Ukuran tulisan nama: <span id="nilai-ukuran-nama"></span>
-        <input type="range" id="geser-ukuran-nama" min="9" max="24" step="1">
-      </label>
+        <div id="baris-zoom-nama" class="baris-slider">
+          <div class="label-slider"><span>Tampil mulai zoom</span><output id="nilai-zoom-nama"></output></div>
+          <input type="range" id="geser-zoom-nama" min="3" max="14" step="1">
+        </div>
 
-      <button id="tombol-semua" type="button">Zoom ke titik yang tampil</button>
+        <div class="baris-slider">
+          <div class="label-slider"><span>Ukuran tulisan</span><output id="nilai-ukuran-nama"></output></div>
+          <input type="range" id="geser-ukuran-nama" min="9" max="24" step="1">
+        </div>
+      </div>
 
-      <div id="info-koordinat">
-        <div id="teks-info-koordinat"></div>
+      <div class="bagian">
+        <div class="judul-bagian">Titik</div>
+        <div id="segmen-titik" class="segmen"></div>
+
+        <div class="baris-slider">
+          <div class="label-slider"><span>Ukuran</span><output id="nilai-ukuran-titik"></output></div>
+          <input type="range" id="geser-ukuran-titik" min="12" max="48" step="1">
+        </div>
+
+        <div class="sub-judul">Warna per bentuk</div>
+        <div id="warna-bentuk"></div>
+      </div>
+
+      <div class="bagian">
+        <button id="tombol-semua" class="tombol-utama" type="button">Zoom ke titik yang tampil</button>
+        <div id="teks-info-koordinat" class="info"></div>
         <details id="rincian-kosong">
           <summary id="judul-kosong">Lihat yang belum punya titik</summary>
           <ul id="daftar-kosong"></ul>
@@ -314,9 +533,9 @@
     const NAS  = "Primer Nasional";
 
     const daftarBentuk = [
-      { nama: KAB,  warna: "#1c7ed6" },   // biru
-      { nama: PROV, warna: "#f08c00" },   // oranye
-      { nama: NAS,  warna: "#d6336c" }    // merah muda
+      { nama: KAB,  label: "Kabupaten/Kota", warna: "#1c7ed6" },   // biru
+      { nama: PROV, label: "Provinsi",       warna: "#f08c00" },   // oranye
+      { nama: NAS,  label: "Nasional",       warna: "#d6336c" }    // merah muda
     ];
 
     const WARNA_CADANGAN = "#6c757d";     // dipakai jika ada bentuk yang tidak dikenal
@@ -333,7 +552,6 @@
     }
 
     // =====================================================
-    // 1. DAFTAR LOKASI
     // KAB = Primer Kabupaten/Kota, PROV = Primer Provinsi, NAS = Primer Nasional.
     // Koperasi dengan lat/lng null otomatis dilewati dan
     // dicatat di panel pengaturan.
@@ -455,7 +673,7 @@
       { nama: "KOPERASI DESA MERAH PUTIH TUYUHAN KECAMATAN PANCUR KABUPATEN REMBANG", bentuk: KAB, lat: -6.723296519743862, lng: 111.4415433531489 },
       { nama: "KOPERASI PRODUSEN MILENIAL ENTERPRISE TERPADU", bentuk: NAS, lat: -6.543116827317175, lng: 106.85255860000001 }
     ];
-    
+
     // Memisahkan koperasi yang punya koordinat dan yang belum
     function punyaKoordinat(lokasi) {
       return Number.isFinite(lokasi.lat) && Number.isFinite(lokasi.lng);
@@ -466,9 +684,10 @@
     });
 
     // =====================================================
-    // 2. MEMBUAT PETA
+    // 2. MEMBUAT PETA (tombol zoom dipindah ke kanan bawah)
     // =====================================================
-    const peta = L.map("peta").setView([-2.5, 118], 5);
+    const peta = L.map("peta", { zoomControl: false }).setView([-2.5, 118], 5);
+    L.control.zoom({ position: "bottomright" }).addTo(peta);
 
     // =====================================================
     // 3. GAYA PETA
@@ -544,24 +763,31 @@
 
     // =====================================================
     // 5. ISI POPUP (nama + bentuk + tombol Google Maps)
+    // Dibuat ulang setiap popup dibuka, jadi warnanya selalu terbaru.
     // =====================================================
     function buatIsiPopup(lokasi) {
       const kotak = document.createElement("div");
-      kotak.className = "isi-popup";
 
-      const judul = document.createElement("strong");
+      const judul = document.createElement("div");
+      judul.className = "judul-popup";
       judul.textContent = lokasi.nama;
       kotak.appendChild(judul);
 
-      const bentuk = document.createElement("div");
-      bentuk.className = "bentuk-popup";
-      bentuk.textContent = "Bentuk: " + (lokasi.bentuk || "-");
-      kotak.appendChild(bentuk);
+      const lencana = document.createElement("div");
+      lencana.className = "lencana";
+      const titik = document.createElement("span");
+      titik.className = "titik-warna";
+      titik.style.background = ambilWarna(lokasi.bentuk);
+      const teksLencana = document.createElement("span");
+      teksLencana.textContent = lokasi.bentuk || "-";
+      lencana.appendChild(titik);
+      lencana.appendChild(teksLencana);
+      kotak.appendChild(lencana);
 
       // Tombol 1: rute dari posisi pengguna ke titik ini
       const tombolRute = document.createElement("a");
-      tombolRute.className = "tombol-gmaps";
-      tombolRute.textContent = "Rute ke titik ini";
+      tombolRute.className = "tombol-gmaps utama";
+      tombolRute.textContent = "Rute di Google Maps";
       tombolRute.href =
         "https://www.google.com/maps/dir/?api=1&destination=" + lokasi.lat + "," + lokasi.lng;
       tombolRute.target = "_blank";
@@ -570,7 +796,7 @@
 
       // Tombol 2: cari nama koperasi di Google Maps
       const tombolCari = document.createElement("a");
-      tombolCari.className = "tombol-gmaps kedua";
+      tombolCari.className = "tombol-gmaps";
       tombolCari.textContent = "Cari nama di Google Maps";
       tombolCari.href =
         "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(lokasi.nama);
@@ -580,7 +806,7 @@
 
       const catatan = document.createElement("div");
       catatan.className = "catatan";
-      catatan.textContent = "Titik di peta ini perkiraan lokasi, bukan alamat pasti kantor.";
+      catatan.textContent = "Titik perkiraan, bukan alamat pasti kantor.";
       kotak.appendChild(catatan);
 
       return kotak;
@@ -601,7 +827,9 @@
       const marker = L.marker([lokasi.lat, lokasi.lng], { icon: buatIkon(lokasi.bentuk) }).addTo(peta);
 
       // Popup saat diklik / diketuk
-      marker.bindPopup(buatIsiPopup(lokasi), { maxWidth: 260 });
+      marker.bindPopup(function () {
+        return buatIsiPopup(lokasi);
+      }, { maxWidth: 280, minWidth: 220 });
 
       // Supaya nama dan popup tidak saling tumpuk
       marker.on("popupopen", function () {
@@ -657,7 +885,7 @@
       });
 
       if (titik.length > 0) {
-        peta.fitBounds(titik, { padding: [40, 40] });
+        peta.fitBounds(titik, { padding: [60, 60] });
       }
     }
 
@@ -689,111 +917,177 @@
       });
 
       elTeksInfo.textContent = jumlahTampil + " dari " + lokasiAda.length + " titik ditampilkan.";
-      elJudulKosong.textContent = "Lihat yang belum punya titik (" + jumlahKosongTampil + ")";
-      elRincianKosong.style.display = jumlahKosongTampil === 0 ? "none" : "block";
+      elJudulKosong.textContent = "Belum punya titik (" + jumlahKosongTampil + ")";
+      elRincianKosong.hidden = jumlahKosongTampil === 0;
+
+      perbaruiChip();
     }
 
     zoomKeSemua();
     perbaruiNama();
 
     // =====================================================
-    // 7. MENGHUBUNGKAN PANEL PENGATURAN
+    // 7. PANEL PENGATURAN
     // =====================================================
+    const elPanel = document.getElementById("panel");
+    const elTombolPengaturan = document.getElementById("tombol-pengaturan");
     const elGaya = document.getElementById("pilih-gaya");
-    const elNama = document.getElementById("pilih-nama");
     const elBarisZoomNama = document.getElementById("baris-zoom-nama");
     const elGeserZoomNama = document.getElementById("geser-zoom-nama");
     const elNilaiZoomNama = document.getElementById("nilai-zoom-nama");
-    const elTitik = document.getElementById("pilih-titik");
     const elGeserUkuranTitik = document.getElementById("geser-ukuran-titik");
     const elNilaiUkuranTitik = document.getElementById("nilai-ukuran-titik");
     const elGeserUkuranNama = document.getElementById("geser-ukuran-nama");
     const elNilaiUkuranNama = document.getElementById("nilai-ukuran-nama");
 
-    // Isi pilihan gaya peta
+    // Buka / tutup panel
+    function aturPanel(buka) {
+      elPanel.classList.toggle("tertutup", !buka);
+      elTombolPengaturan.setAttribute("aria-expanded", buka ? "true" : "false");
+    }
+    elTombolPengaturan.addEventListener("click", function () {
+      aturPanel(elPanel.classList.contains("tertutup"));
+    });
+    peta.on("click", function () {
+      aturPanel(false);   // klik di peta menutup panel
+    });
+
+    // Membuat tombol geser (segmented) dari daftar pilihan
+    function buatSegmen(wadah, pilihan, nilaiAwal, saatPilih) {
+      const semuaTombol = [];
+
+      function tandai(nilai) {
+        semuaTombol.forEach(function (tombol) {
+          const aktif = tombol.dataset.nilai === nilai;
+          tombol.classList.toggle("aktif", aktif);
+          tombol.setAttribute("aria-pressed", aktif ? "true" : "false");
+        });
+      }
+
+      pilihan.forEach(function (opsi) {
+        const tombol = document.createElement("button");
+        tombol.type = "button";
+        tombol.textContent = opsi.label;
+        tombol.dataset.nilai = opsi.nilai;
+        tombol.addEventListener("click", function () {
+          tandai(opsi.nilai);
+          saatPilih(opsi.nilai);
+        });
+        wadah.appendChild(tombol);
+        semuaTombol.push(tombol);
+      });
+
+      tandai(nilaiAwal);
+    }
+
+    // Gaya peta
     Object.keys(gayaPeta).forEach(function (namaGaya) {
       const opsi = document.createElement("option");
       opsi.value = namaGaya;
       opsi.textContent = namaGaya;
       elGaya.appendChild(opsi);
     });
-
-    // Samakan isi panel dengan pengaturan awal
-    function tampilkanNilaiAwal() {
-      elGaya.value = gayaPeta[pengaturan.gayaPeta] ? pengaturan.gayaPeta : "OpenStreetMap standar";
-      elNama.value = pengaturan.tampilanNama;
-      elGeserZoomNama.value = pengaturan.zoomNamaSelalu;
-      elNilaiZoomNama.textContent = pengaturan.zoomNamaSelalu;
-      elTitik.value = pengaturan.gayaTitik;
-      elGeserUkuranTitik.value = pengaturan.ukuranTitik;
-      elNilaiUkuranTitik.textContent = pengaturan.ukuranTitik;
-      elGeserUkuranNama.value = pengaturan.ukuranNama;
-      elNilaiUkuranNama.textContent = pengaturan.ukuranNama;
-      document.documentElement.style.setProperty("--ukuran-nama", pengaturan.ukuranNama + "px");
-      elBarisZoomNama.style.display = pengaturan.tampilanNama === "selalu" ? "block" : "none";
-    }
-    tampilkanNilaiAwal();
-
-    // Buka / tutup panel
-    document.getElementById("tombol-pengaturan").addEventListener("click", function () {
-      document.getElementById("isi-pengaturan").classList.toggle("tertutup");
-    });
-
-    // Ganti gaya peta
+    elGaya.value = gayaPeta[pengaturan.gayaPeta] ? pengaturan.gayaPeta : "OpenStreetMap standar";
     elGaya.addEventListener("change", function () {
       peta.removeLayer(lapisanAktif);
       lapisanAktif = gayaPeta[elGaya.value];
       lapisanAktif.addTo(peta);
     });
 
-    // Ganti cara tampil nama
-    elNama.addEventListener("change", function () {
-      pengaturan.tampilanNama = elNama.value;
-      elBarisZoomNama.style.display = pengaturan.tampilanNama === "selalu" ? "block" : "none";
-      perbaruiNama();
-    });
+    // Cara tampil nama
+    function perbaruiBarisZoomNama() {
+      elBarisZoomNama.hidden = pengaturan.tampilanNama !== "selalu";
+    }
+    buatSegmen(
+      document.getElementById("segmen-nama"),
+      [
+        { label: "Hover",    nilai: "hover" },
+        { label: "Selalu",   nilai: "selalu" },
+        { label: "Sembunyi", nilai: "tidak" }
+      ],
+      pengaturan.tampilanNama,
+      function (nilai) {
+        pengaturan.tampilanNama = nilai;
+        perbaruiBarisZoomNama();
+        perbaruiNama();
+      }
+    );
+    perbaruiBarisZoomNama();
 
     // Zoom minimum untuk nama "selalu tampil"
+    elGeserZoomNama.value = pengaturan.zoomNamaSelalu;
+    elNilaiZoomNama.textContent = pengaturan.zoomNamaSelalu;
     elGeserZoomNama.addEventListener("input", function () {
       pengaturan.zoomNamaSelalu = Number(elGeserZoomNama.value);
       elNilaiZoomNama.textContent = pengaturan.zoomNamaSelalu;
       perbaruiNama();
     });
 
-    // Bentuk dan ukuran titik
-    elTitik.addEventListener("change", function () {
-      pengaturan.gayaTitik = elTitik.value;
-      perbaruiTitik();
-    });
-
-    elGeserUkuranTitik.addEventListener("input", function () {
-      pengaturan.ukuranTitik = Number(elGeserUkuranTitik.value);
-      elNilaiUkuranTitik.textContent = pengaturan.ukuranTitik;
-      perbaruiTitik();
-    });
-
     // Ukuran tulisan nama
+    elGeserUkuranNama.value = pengaturan.ukuranNama;
+    elNilaiUkuranNama.textContent = pengaturan.ukuranNama + " px";
+    document.documentElement.style.setProperty("--ukuran-nama", pengaturan.ukuranNama + "px");
     elGeserUkuranNama.addEventListener("input", function () {
       pengaturan.ukuranNama = Number(elGeserUkuranNama.value);
-      elNilaiUkuranNama.textContent = pengaturan.ukuranNama;
+      elNilaiUkuranNama.textContent = pengaturan.ukuranNama + " px";
       document.documentElement.style.setProperty("--ukuran-nama", pengaturan.ukuranNama + "px");
+    });
+
+    // Bentuk titik (pin atau lingkaran)
+    buatSegmen(
+      document.getElementById("segmen-titik"),
+      [
+        { label: "Pin",       nilai: "pin" },
+        { label: "Lingkaran", nilai: "lingkaran" }
+      ],
+      pengaturan.gayaTitik,
+      function (nilai) {
+        pengaturan.gayaTitik = nilai;
+        perbaruiTitik();
+      }
+    );
+
+    // Ukuran titik
+    elGeserUkuranTitik.value = pengaturan.ukuranTitik;
+    elNilaiUkuranTitik.textContent = pengaturan.ukuranTitik + " px";
+    elGeserUkuranTitik.addEventListener("input", function () {
+      pengaturan.ukuranTitik = Number(elGeserUkuranTitik.value);
+      elNilaiUkuranTitik.textContent = pengaturan.ukuranTitik + " px";
+      perbaruiTitik();
     });
 
     // Tombol zoom ke titik yang tampil
     document.getElementById("tombol-semua").addEventListener("click", zoomKeSemua);
 
     // =====================================================
-    // 7b. PILIHAN WARNA (panel) DAN LEGENDA + FILTER
+    // 7b. PILIHAN WARNA (panel) DAN FILTER (chip di kiri bawah)
     // =====================================================
     const elWarnaBentuk = document.getElementById("warna-bentuk");
-    const elIsiLegenda = document.getElementById("isi-legenda");
-    const kotakLegenda = {};   // kotak warna di legenda, per bentuk
-    const cekLegenda = {};     // kotak centang di legenda, per bentuk
+    const elDaftarChip = document.getElementById("daftar-chip");
+    const elTampilSemua = document.getElementById("tombol-tampil-semua");
+    const chipPerBentuk = {};   // tombol chip, per bentuk
+    const titikChip = {};       // bulatan warna di chip, per bentuk
 
-    // Mengubah warna kotak kecil di legenda
+    // Menyamakan tampilan chip dengan status filter
+    function perbaruiChip() {
+      let adaYangDisembunyikan = false;
+
+      daftarBentuk.forEach(function (bentuk) {
+        const aktif = bentukTampil[bentuk.nama] !== false;
+        if (!aktif) {
+          adaYangDisembunyikan = true;
+        }
+        chipPerBentuk[bentuk.nama].classList.toggle("aktif", aktif);
+        chipPerBentuk[bentuk.nama].setAttribute("aria-pressed", aktif ? "true" : "false");
+      });
+
+      elTampilSemua.hidden = !adaYangDisembunyikan;
+    }
+
+    // Mengubah warna bulatan di chip
     function perbaruiLegenda() {
       daftarBentuk.forEach(function (bentuk) {
-        kotakLegenda[bentuk.nama].style.background = warnaBentuk[bentuk.nama];
+        titikChip[bentuk.nama].style.background = warnaBentuk[bentuk.nama];
       });
     }
 
@@ -805,9 +1099,10 @@
       const pilihWarna = document.createElement("input");
       pilihWarna.type = "color";
       pilihWarna.value = warnaBentuk[bentuk.nama];
+      pilihWarna.setAttribute("aria-label", "Warna " + bentuk.label);
 
       const teksPanel = document.createElement("span");
-      teksPanel.textContent = bentuk.nama;
+      teksPanel.textContent = bentuk.label;
 
       barisPanel.appendChild(pilihWarna);
       barisPanel.appendChild(teksPanel);
@@ -819,43 +1114,46 @@
         perbaruiLegenda();
       });
 
-      // --- Baris di legenda (dengan kotak centang filter) ---
+      // --- Chip filter di kiri bawah ---
       const jumlah = lokasiAda.filter(function (lokasi) {
         return lokasi.bentuk === bentuk.nama;
       }).length;
 
-      const barisLegenda = document.createElement("label");
-      barisLegenda.className = "baris-legenda";
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "chip aktif";
+      chip.setAttribute("aria-pressed", "true");
 
-      const centang = document.createElement("input");
-      centang.type = "checkbox";
-      centang.checked = true;
-      cekLegenda[bentuk.nama] = centang;
+      const titik = document.createElement("span");
+      titik.className = "titik-warna";
+      titik.style.background = warnaBentuk[bentuk.nama];
 
-      const kotak = document.createElement("span");
-      kotak.className = "kotak-warna";
-      kotak.style.background = warnaBentuk[bentuk.nama];
-      kotakLegenda[bentuk.nama] = kotak;
+      const label = document.createElement("span");
+      label.className = "label";
+      label.textContent = bentuk.label;
 
-      const teksLegenda = document.createElement("span");
-      teksLegenda.textContent = bentuk.nama + " (" + jumlah + ")";
+      const angka = document.createElement("span");
+      angka.className = "jumlah";
+      angka.textContent = jumlah;
 
-      barisLegenda.appendChild(centang);
-      barisLegenda.appendChild(kotak);
-      barisLegenda.appendChild(teksLegenda);
-      elIsiLegenda.appendChild(barisLegenda);
+      chip.appendChild(titik);
+      chip.appendChild(label);
+      chip.appendChild(angka);
+      elDaftarChip.appendChild(chip);
 
-      centang.addEventListener("change", function () {
-        bentukTampil[bentuk.nama] = centang.checked;
+      chipPerBentuk[bentuk.nama] = chip;
+      titikChip[bentuk.nama] = titik;
+
+      chip.addEventListener("click", function () {
+        bentukTampil[bentuk.nama] = !(bentukTampil[bentuk.nama] !== false);
         terapkanFilter();
       });
     });
 
     // Tombol "Tampilkan semua"
-    document.getElementById("tombol-tampil-semua").addEventListener("click", function () {
+    elTampilSemua.addEventListener("click", function () {
       daftarBentuk.forEach(function (bentuk) {
         bentukTampil[bentuk.nama] = true;
-        cekLegenda[bentuk.nama].checked = true;
       });
       terapkanFilter();
     });
@@ -888,7 +1186,7 @@
       itemKosong.push({ elemen: item, bentuk: lokasi.bentuk });
     });
 
-    // Terapkan filter sekali di awal supaya teks info terisi
+    // Terapkan filter sekali di awal supaya teks info dan chip terisi
     terapkanFilter();
   </script>
 </body>
